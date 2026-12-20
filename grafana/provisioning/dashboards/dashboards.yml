@@ -1,0 +1,12 @@
+# grafana/dashboards klasorundeki JSON dashboard'lari otomatik yukler.
+apiVersion: 1
+
+providers:
+  - name: trafik
+    folder: ""
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/dashboards

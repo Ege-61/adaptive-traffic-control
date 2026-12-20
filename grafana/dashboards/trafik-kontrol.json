@@ -1,0 +1,650 @@
+{
+  "uid": "trafik-kontrol",
+  "title": "Uyarlanabilir Trafik Kontrolü",
+  "tags": [
+    "trafik"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "run_id",
+        "label": "Koşu (run_id)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT run_id FROM raw GROUP BY run_id ORDER BY max(produced_at) DESC",
+        "definition": "SELECT run_id FROM raw GROUP BY run_id ORDER BY max(produced_at) DESC",
+        "refresh": 2,
+        "sort": 0,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Kavşakların anlık durumu",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT\n    m.junction_id AS `Kavşak`,\n    m.level AS `Seviye`,\n    r.plan AS `Uygulanan plan`,\n    round(m.q, 1) AS `Ort. kuyruk (araç)`,\n    round(m.w, 1) AS `Ort. bekleme (sn)`,\n    round(m.s, 1) AS `Ort. hız (m/s)`,\n    m.t AS `Son pencere`\nFROM\n(\n    SELECT junction_id,\n           argMax(level, last_produced_at) AS level,\n           argMax(avg_queue, last_produced_at) AS q,\n           argMax(avg_waiting, last_produced_at) AS w,\n           argMax(avg_speed, last_produced_at) AS s,\n           max(last_produced_at) AS t\n    FROM metrics WHERE run_id = '${run_id}'\n    GROUP BY junction_id\n) AS m\nLEFT JOIN\n(\n    SELECT junction_id, argMax(current_plan, produced_at) AS plan\n    FROM raw WHERE run_id = '${run_id}'\n    GROUP BY junction_id\n) AS r ON m.junction_id = r.junction_id\nORDER BY m.junction_id",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Seviye"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "LOW": {
+                        "text": "LOW",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "MEDIUM": {
+                        "text": "MEDIUM",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "HIGH": {
+                        "text": "HIGH",
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uygulanan plan"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "P_NORMAL": {
+                        "text": "P_NORMAL",
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "P_MAIN_HEAVY": {
+                        "text": "P_MAIN_HEAVY",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "P_SIDE_HEAVY": {
+                        "text": "P_SIDE_HEAVY",
+                        "color": "yellow",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Uçtan uca gecikme (veri üretimi → plan uygulama)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT\n    round(avg(latency_ms)) AS `Ortalama`,\n    round(quantile(0.95)(latency_ms)) AS `p95`,\n    max(latency_ms) AS `En yüksek`\nFROM applied\nWHERE run_id = '${run_id}' AND $__timeFilter(applied_at)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5000
+              },
+              {
+                "color": "red",
+                "value": 10000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Ortalama kuyruk uzunluğu (10 sn pencere)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT last_produced_at AS time, if(junction_id = 'J1', avg_queue, NULL) AS J1, if(junction_id = 'J2', avg_queue, NULL) AS J2, if(junction_id = 'J3', avg_queue, NULL) AS J3\nFROM metrics\nWHERE run_id = '${run_id}' AND $__timeFilter(last_produced_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": 30000,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "axisLabel": "araç"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Ortalama bekleme süresi (10 sn pencere)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT last_produced_at AS time, if(junction_id = 'J1', avg_waiting, NULL) AS J1, if(junction_id = 'J2', avg_waiting, NULL) AS J2, if(junction_id = 'J3', avg_waiting, NULL) AS J3\nFROM metrics\nWHERE run_id = '${run_id}' AND $__timeFilter(last_produced_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": 30000,
+            "lineWidth": 2,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "axisLabel": "saniye"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "state-timeline",
+      "title": "Yoğunluk seviyesi (Spark)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT last_produced_at AS time, if(junction_id = 'J1', level, NULL) AS J1, if(junction_id = 'J2', level, NULL) AS J2, if(junction_id = 'J3', level, NULL) AS J3\nFROM metrics\nWHERE run_id = '${run_id}' AND $__timeFilter(last_produced_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "LOW": {
+                  "text": "LOW",
+                  "color": "green",
+                  "index": 0
+                },
+                "MEDIUM": {
+                  "text": "MEDIUM",
+                  "color": "orange",
+                  "index": 1
+                },
+                "HIGH": {
+                  "text": "HIGH",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "spanNulls": 30000,
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8,
+        "alignValue": "center",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "state-timeline",
+      "title": "Uygulanan plan (plan değişiklikleri)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT produced_at AS time, if(junction_id = 'J1', current_plan, NULL) AS J1, if(junction_id = 'J2', current_plan, NULL) AS J2, if(junction_id = 'J3', current_plan, NULL) AS J3\nFROM raw\nWHERE run_id = '${run_id}' AND $__timeFilter(produced_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "P_NORMAL": {
+                  "text": "P_NORMAL",
+                  "color": "blue",
+                  "index": 0
+                },
+                "P_MAIN_HEAVY": {
+                  "text": "P_MAIN_HEAVY",
+                  "color": "purple",
+                  "index": 1
+                },
+                "P_SIDE_HEAVY": {
+                  "text": "P_SIDE_HEAVY",
+                  "color": "yellow",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "spanNulls": 30000,
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8,
+        "alignValue": "center",
+        "legend": {
+          "showLegend": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Anlık kuyruk uzunluğu (saniyelik ham veri)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT produced_at AS time, if(junction_id = 'J1', queue_length, NULL) AS J1, if(junction_id = 'J2', queue_length, NULL) AS J2, if(junction_id = 'J3', queue_length, NULL) AS J3\nFROM raw\nWHERE run_id = '${run_id}' AND $__timeFilter(produced_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": 30000,
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "never",
+            "axisLabel": "araç"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Uçtan uca gecikme (her plan değişikliği)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT applied_at AS time, if(junction_id = 'J1', latency_ms, NULL) AS J1, if(junction_id = 'J2', latency_ms, NULL) AS J2, if(junction_id = 'J3', latency_ms, NULL) AS J3\nFROM applied\nWHERE run_id = '${run_id}' AND $__timeFilter(applied_at)\nORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "spanNulls": 30000,
+            "lineWidth": 2,
+            "pointSize": 8,
+            "showPoints": "auto",
+            "axisLabel": "",
+            "drawStyle": "points"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Karar servisi kararları",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT\n    c.decided_at AS `Karar zamanı`,\n    c.junction_id AS `Kavşak`,\n    c.plan_id AS `Seçilen plan`,\n    c.reason AS `Gerekçe`,\n    a.applied_at AS `Uygulanma zamanı`,\n    a.latency_ms AS `Gecikme (ms)`\nFROM control AS c\nLEFT JOIN applied AS a\n    ON c.run_id = a.run_id AND c.junction_id = a.junction_id\n   AND c.plan_id = a.plan_id AND c.source_produced_at = a.source_produced_at\nWHERE c.run_id = '${run_id}' AND $__timeFilter(c.decided_at)\nORDER BY c.decided_at DESC\nLIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Seçilen plan"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "P_NORMAL": {
+                        "text": "P_NORMAL",
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "P_MAIN_HEAVY": {
+                        "text": "P_MAIN_HEAVY",
+                        "color": "purple",
+                        "index": 1
+                      },
+                      "P_SIDE_HEAVY": {
+                        "text": "P_SIDE_HEAVY",
+                        "color": "yellow",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    }
+  ]
+}

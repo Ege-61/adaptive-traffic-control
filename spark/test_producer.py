@@ -21,7 +21,7 @@ import time
 from kafka import KafkaProducer
 
 
-def build_message(run_id, junction_id, sim_time, base_queue):
+def build_message(run_id, junction_id, sim_time, base_queue, plan="P_NORMAL"):
     queue = max(0, int(random.gauss(base_queue, 1.5)))
     occupancy = min(1.0, round(queue / 15 + random.uniform(0, 0.05), 3))
     return {
@@ -34,20 +34,20 @@ def build_message(run_id, junction_id, sim_time, base_queue):
         "mean_speed": round(max(0.0, 13.9 - queue * 1.1 + random.uniform(-1, 1)), 2),
         "occupancy": occupancy,
         "vehicle_count": queue + random.randint(2, 8),
-        "current_plan": "P_NORMAL",
+        "current_plan": plan,
     }
 
 
-def send_fake_decision(producer, topic_control, topic_applied, run_id, source_produced_at):
+def send_fake_decision(producer, topic_control, topic_applied, run_id, source_produced_at, plan_id):
     decided_at = int(time.time() * 1000) + random.randint(200, 600)
     applied_at = decided_at + random.randint(100, 400)
     producer.send(topic_control, key="J1", value={
-        "run_id": run_id, "junction_id": "J1", "plan_id": "P_MAIN_HEAVY",
+        "run_id": run_id, "junction_id": "J1", "plan_id": plan_id,
         "reason": "TEST sahte karar", "decided_at": decided_at,
         "source_produced_at": source_produced_at,
     })
     producer.send(topic_applied, key="J1", value={
-        "run_id": run_id, "junction_id": "J1", "plan_id": "P_MAIN_HEAVY",
+        "run_id": run_id, "junction_id": "J1", "plan_id": plan_id,
         "applied_at": applied_at, "source_produced_at": source_produced_at,
         "latency_ms": applied_at - source_produced_at,
     })
@@ -73,14 +73,18 @@ def main():
     )
 
     print(f"{topic} topic'ine {args.seconds} sn boyunca sahte veri gonderiliyor (run_id={args.run_id})")
+    plans = {"J1": "P_NORMAL", "J2": "P_NORMAL", "J3": "P_NORMAL"}
     for sim_time in range(args.seconds):
         progress = sim_time / max(1, args.seconds - 1)
         bases = {"J1": 2 + 10 * progress, "J2": 5, "J3": 1}
         for junction_id, base in bases.items():
-            msg = build_message(args.run_id, junction_id, sim_time, base)
+            msg = build_message(args.run_id, junction_id, sim_time, base, plans[junction_id])
             producer.send(topic, key=junction_id, value=msg)
         if args.with_control and sim_time % 10 == 9:
-            send_fake_decision(producer, topic_control, topic_applied, args.run_id, msg["produced_at"])
+            # J1 icin planlar sirayla degisir; Grafana'daki plan zaman cizelgesi test edilebilsin
+            plans["J1"] = "P_MAIN_HEAVY" if plans["J1"] == "P_NORMAL" else "P_NORMAL"
+            send_fake_decision(producer, topic_control, topic_applied, args.run_id,
+                               msg["produced_at"], plans["J1"])
         if sim_time % 10 == 0:
             print(f"  sim_time={sim_time} gonderildi, ornek: {json.dumps(msg)}", flush=True)
         producer.flush()
