@@ -1,0 +1,2 @@
+# Linux konteynerlerinde calisan betikler LF satir sonu ile kalmali
+*.sh text eol=lf

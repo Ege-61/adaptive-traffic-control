@@ -49,6 +49,8 @@ services:
       KAFKA_BOOTSTRAP: kafka:9092
       TOPIC_RAW: ${TOPIC_RAW}
       TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_CONTROL: ${TOPIC_CONTROL}
+      TOPIC_APPLIED: ${TOPIC_APPLIED}
       WINDOW_SECONDS: ${WINDOW_SECONDS}
       WATERMARK_SECONDS: ${WATERMARK_SECONDS}
       TRIGGER_SECONDS: ${TRIGGER_SECONDS}
@@ -73,6 +75,14 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      TOPIC_CONTROL: ${TOPIC_CONTROL}
+      TOPIC_APPLIED: ${TOPIC_APPLIED}
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
     volumes:
       - ./clickhouse:/docker-entrypoint-initdb.d
       - clickhouse-data:/var/lib/clickhouse
