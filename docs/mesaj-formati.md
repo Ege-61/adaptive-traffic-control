@@ -71,6 +71,11 @@ Tüm topic'ler ClickHouse'a yazılır, Grafana ClickHouse'tan okur.
 
 `level` değerleri: `LOW`, `MEDIUM`, `HIGH`. Eşikler `.env` dosyasından okunur.
 
+- Pencere, `produced_at` (gerçek saat) üzerinden açılır; uzunluğu `.env` içindeki `WINDOW_SECONDS` ile ayarlanır.
+- `window_start` / `window_end`: pencereye düşen mesajların en küçük ve en büyük `sim_time` değeri.
+- `last_produced_at`: penceredeki en yeni `produced_at`. Gecikme ölçümü bu alandan başlar.
+- Seviye kuralı: `avg_queue >= LEVEL_QUEUE_HIGH` veya `avg_occupancy >= LEVEL_OCC_HIGH` ise `HIGH`; `MEDIUM` eşikleri için aynı kural; diğer durumda `LOW`.
+
 ## 3. traffic.control
 
 Üreten: Karar servisi. Bir kavşakta yüksek yoğunluk N ardışık pencere sürerse uygun plan seçilir.

@@ -38,6 +38,30 @@ services:
         echo "Topic'ler hazir"
     restart: "no"
 
+  spark:
+    build: ./spark
+    image: traffic-spark:latest
+    container_name: spark
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_RAW: ${TOPIC_RAW}
+      TOPIC_METRICS: ${TOPIC_METRICS}
+      WINDOW_SECONDS: ${WINDOW_SECONDS}
+      WATERMARK_SECONDS: ${WATERMARK_SECONDS}
+      TRIGGER_SECONDS: ${TRIGGER_SECONDS}
+      SPARK_STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS}
+      LEVEL_QUEUE_MEDIUM: ${LEVEL_QUEUE_MEDIUM}
+      LEVEL_QUEUE_HIGH: ${LEVEL_QUEUE_HIGH}
+      LEVEL_OCC_MEDIUM: ${LEVEL_OCC_MEDIUM}
+      LEVEL_OCC_HIGH: ${LEVEL_OCC_HIGH}
+      SPARK_CORES: ${SPARK_CORES}
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY}
+    mem_limit: 1g
+    restart: unless-stopped
+
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
     container_name: clickhouse
