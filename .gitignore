@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SUMO kosu ciktilari (buyuk XML'ler); ozet.json ve plans.csv repoda kalir
+simulation/results/**/tripinfo.xml
+simulation/results/**/summary.xml
