@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ani talep artışı senaryosu: base.rou.xml ile birlikte yüklenir -->
+<routes>
+    <!-- 600-1200 sn arası Forum AVM çıkışı: batıya doğru ani talep artışı (J1 -> J2 -> J3) -->
+    <flow id="surge_forum_bati" type="car" begin="600" end="1200" from="157111180" to="157111228#4" via="132935322#1 132935328" period="exp(0.1944)" departLane="best" departSpeed="max"/>  <!-- 700 arac/saat -->
+    <flow id="surge_dogu_bati" type="car" begin="600" end="1200" from="1180050993" to="157111228#4" via="132935322#1 132935328" period="exp(0.0833)" departLane="best" departSpeed="max"/>  <!-- 300 arac/saat -->
+</routes>
