@@ -1,0 +1,3 @@
+traci
+sumolib
+kafka-python==2.2.15
