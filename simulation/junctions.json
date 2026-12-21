@@ -1,0 +1,44 @@
+{
+  "_aciklama": "J1-J3 kavsaklarinin SUMO trafik isigi ID'leriyle eslesmesi ve sinyal planlari. main_edges/side_edges: olcum yapilan ana yol / yan yol yaklasim kenarlari. phases: plan suresi verilen faz sirasi (SUMO'daki tlLogic fazlariyla ayni sira).",
+  "junctions": {
+    "J1": {
+      "tls_id": "cluster_11279687168_1462744403",
+      "aciklama": "Milli Egemenlik Caddesi, Forum AVM baglanti yolundaki isikli gecit (2 yon, yan yol yok)",
+      "main_edges": ["132935322#1", "132935322#0", "132935313#1", "132935320", "132935321#0", "730317009#1", "132935337#0"],
+      "side_edges": [],
+      "phases": ["GG", "yy", "rr"],
+      "plans": {
+        "P_NORMAL":     [80, 5, 5],
+        "P_MAIN_HEAVY": [90, 5, 5],
+        "P_SIDE_HEAVY": [60, 5, 25]
+      }
+    },
+    "J2": {
+      "tls_id": "cluster_10032002815_10032002816_12112353672_27017711_#4more",
+      "aciklama": "Devlet Karayolu Caddesi x Anadolu Bulvari (guneyden gelen D885 koridoru)",
+      "main_edges": ["132930786#0", "132930771", "157111467#3", "157111467#2", "157111467#1"],
+      "side_edges": ["637935074#2", "637935074#1", "637935074#0-AddedOffRampEdge"],
+      "phases": ["GGGggrrrrrGGGg", "yyyyyrrrrrGyyy", "rrrrrGGGGgGrrr", "rrrrryyyyyGrrr"],
+      "plans": {
+        "P_NORMAL":     [39, 6, 39, 6],
+        "P_MAIN_HEAVY": [49, 6, 29, 6],
+        "P_SIDE_HEAVY": [29, 6, 49, 6]
+      }
+    },
+    "J3": {
+      "tls_id": "joinedS_10032002806_cluster_1462604925_1693460210",
+      "aciklama": "Devlet Karayolu Caddesi x Terminal Sokak",
+      "main_edges": ["132930762#3", "132930762#2", "730748768", "132930766#12"],
+      "side_edges": ["157111458#0"],
+      "phases": ["GGGrrGGGG", "GGGrryyyy", "GGGGGrrrr", "GGGyyrrrr"],
+      "plans": {
+        "P_NORMAL":     [39, 6, 39, 6],
+        "P_MAIN_HEAVY": [49, 6, 29, 6],
+        "P_SIDE_HEAVY": [29, 6, 49, 6]
+      }
+    }
+  },
+  "kontrol_edilmeyen": {
+    "cluster_1462744056_1462744112_4408701139_6793756335_#3more": "Milli Egemenlik x Akif Saruhan, projede yok, SUMO'daki sabit planla kalir"
+  }
+}
