@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tüm senaryolarda ortak olan normal trafik (0-1800 sn) -->
+<routes>
+    <vType id="car" vClass="passenger" length="4.5" minGap="2.5" maxSpeed="16.7" accel="2.6" decel="4.5" sigma="0.5" speedDev="0.1"/>
+
+    <!-- Ana yol: Devlet Karayolu Caddesi, doğu -> batı (J2, J3) -->
+    <flow id="dogu_bati" type="car" begin="0" end="1800" from="1180050993" to="157111228#4" period="exp(0.1667)" departLane="best" departSpeed="max"/>  <!-- 600 arac/saat -->
+    <!-- Ana yol: batı -> doğu (J3, J2) -->
+    <flow id="bati_dogu" type="car" begin="0" end="1800" from="1268366912" to="132930829#4" period="exp(0.1944)" departLane="best" departSpeed="max"/>  <!-- 700 arac/saat -->
+    <!-- Doğudan gelip Anadolu Bulvarı ile güneye dönen -->
+    <flow id="dogu_guney" type="car" begin="0" end="1800" from="157111457#0" to="53003789#4" period="exp(0.0278)" departLane="best" departSpeed="max"/>  <!-- 100 arac/saat -->
+    <!-- Güneyden (Anadolu Bulvarı / D885) gelen yan yol trafiği, J2 yan yolu -->
+    <flow id="guney_dogu" type="car" begin="0" end="1800" from="637935074#0" to="132930829#4" period="exp(0.0694)" departLane="best" departSpeed="max"/>  <!-- 250 arac/saat -->
+    <flow id="guney_bati" type="car" begin="0" end="1800" from="637935074#0" to="157111228#4" period="exp(0.0278)" departLane="best" departSpeed="max"/>  <!-- 100 arac/saat -->
+    <!-- Forum AVM bağlantı yolundan çıkıp J1 üzerinden batıya giden -->
+    <flow id="forum_bati" type="car" begin="0" end="1800" from="157111180" to="157111228#4" via="132935322#1 132935328" period="exp(0.0417)" departLane="best" departSpeed="max"/>  <!-- 150 arac/saat -->
+    <!-- Kuzeydeki bağlantı yolundan J1 üzerinden batıya giden -->
+    <flow id="kuzey_bati" type="car" begin="0" end="1800" from="132935335#0" to="157111228#4" period="exp(0.0417)" departLane="best" departSpeed="max"/>  <!-- 150 arac/saat -->
+    <!-- Dönel kavşağa güneybatıdan (D885 bağlantısı) gelen -->
+    <flow id="d885_dogu" type="car" begin="0" end="1800" from="1363981307#0" to="132930829#4" period="exp(0.0417)" departLane="best" departSpeed="max"/>  <!-- 150 arac/saat -->
+    <!-- Terminal Sokak, J3 yan yolu -->
+    <flow id="terminal" type="car" begin="0" end="1800" from="157111458#0" to="132930829#4" period="exp(0.0222)" departLane="best" departSpeed="max"/>  <!-- 80 arac/saat -->
+</routes>

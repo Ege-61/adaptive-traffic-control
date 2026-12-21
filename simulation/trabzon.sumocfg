@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ortak SUMO ayarlari. Senaryo rota dosyalari run_sim.py tarafindan eklenir:
+     base.rou.xml + scenarios/<senaryo>.rou.xml -->
+<configuration>
+    <input>
+        <net-file value="trabzon.net.xml"/>
+        <route-files value="scenarios/base.rou.xml,scenarios/normal.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="1800"/>
+        <step-length value="1"/>
+    </time>
+    <processing>
+        <time-to-teleport value="300"/>
+        <ignore-route-errors value="true"/>
+    </processing>
+    <report>
+        <no-step-log value="true"/>
+        <duration-log.statistics value="true"/>
+    </report>
+</configuration>
