@@ -37,7 +37,9 @@ Tüm topic'ler ClickHouse'a yazılır, Grafana ClickHouse'tan okur.
   "mean_speed": 3.4,
   "occupancy": 0.42,
   "vehicle_count": 15,
-  "current_plan": "P_NORMAL"
+  "current_plan": "P_NORMAL",
+  "main_queue": 5,
+  "side_queue": 2
 }
 ```
 
@@ -49,6 +51,10 @@ Tüm topic'ler ClickHouse'a yazılır, Grafana ClickHouse'tan okur.
 | occupancy | Ortalama şerit doluluğu (0-1) |
 | vehicle_count | Şeritlerdeki araç sayısı |
 | current_plan | O an uygulanan plan |
+| main_queue | Ana yol yaklaşımlarında duran araç sayısı |
+| side_queue | Yan yol yaklaşımlarında duran araç sayısı (`queue_length = main_queue + side_queue`) |
+
+Hangi yol kenarlarının ana yol / yan yol sayıldığı `simulation/junctions.json` dosyasındadır.
 
 ## 2. traffic.metrics
 
@@ -64,6 +70,8 @@ Tüm topic'ler ClickHouse'a yazılır, Grafana ClickHouse'tan okur.
   "avg_waiting": 70.5,
   "avg_speed": 4.2,
   "avg_occupancy": 0.38,
+  "avg_main_queue": 4.3,
+  "avg_side_queue": 1.8,
   "level": "HIGH",
   "last_produced_at": 1766224521000
 }
@@ -79,6 +87,10 @@ Tüm topic'ler ClickHouse'a yazılır, Grafana ClickHouse'tan okur.
 ## 3. traffic.control
 
 Üreten: Karar servisi. Bir kavşakta yüksek yoğunluk N ardışık pencere sürerse uygun plan seçilir.
+
+- N ardışık pencere `HIGH`: yan yol kuyruğu (`avg_side_queue`) ana yoldan büyükse `P_SIDE_HEAVY`, değilse `P_MAIN_HEAVY`. Zaten ağır planlardan birindeyse diğerine geçmek için karşı tarafın kuyruğu `DECISION_SWITCH_RATIO` kat büyük olmalı.
+- N ardışık pencere `LOW`: `P_NORMAL`.
+- N = `DECISION_WINDOWS` (`.env`). Sabit zamanlı koşular (`run_id` içinde `_fixed_`) için karar üretilmez.
 
 ```json
 {

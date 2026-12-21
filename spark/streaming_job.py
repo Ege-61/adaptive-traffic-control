@@ -50,6 +50,8 @@ RAW_SCHEMA = StructType([
     StructField("occupancy", DoubleType()),
     StructField("vehicle_count", IntegerType()),
     StructField("current_plan", StringType()),
+    StructField("main_queue", IntegerType()),
+    StructField("side_queue", IntegerType()),
 ])
 
 
@@ -92,6 +94,8 @@ def main():
                      F.avg("waiting_time").alias("avg_waiting"),
                      F.avg("mean_speed").alias("avg_speed"),
                      F.avg("occupancy").alias("avg_occupancy"),
+                     F.avg("main_queue").alias("avg_main_queue"),
+                     F.avg("side_queue").alias("avg_side_queue"),
                      F.max("produced_at").alias("last_produced_at")))
 
     level = (F.when((F.col("avg_queue") >= QUEUE_HIGH) | (F.col("avg_occupancy") >= OCC_HIGH), "HIGH")
@@ -111,6 +115,8 @@ def main():
                        F.round("avg_waiting", 2).alias("avg_waiting"),
                        F.round("avg_speed", 2).alias("avg_speed"),
                        F.round("avg_occupancy", 3).alias("avg_occupancy"),
+                       F.round("avg_main_queue", 2).alias("avg_main_queue"),
+                       F.round("avg_side_queue", 2).alias("avg_side_queue"),
                        "level",
                        "last_produced_at",
                    )).alias("value")))

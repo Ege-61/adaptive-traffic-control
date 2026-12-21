@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS ${DB}.raw
     mean_speed    Float64,
     occupancy     Float64,
     vehicle_count UInt32,
-    current_plan  LowCardinality(String)
+    current_plan  LowCardinality(String),
+    main_queue    UInt32,
+    side_queue    UInt32
 )
 ENGINE = MergeTree
 ORDER BY (run_id, junction_id, produced_at);
@@ -52,7 +54,8 @@ CREATE TABLE IF NOT EXISTS ${DB}.kafka_raw
 (
     run_id String, junction_id String, sim_time Float64, produced_at Int64,
     queue_length UInt32, waiting_time Float64, mean_speed Float64,
-    occupancy Float64, vehicle_count UInt32, current_plan String
+    occupancy Float64, vehicle_count UInt32, current_plan String,
+    main_queue UInt32, side_queue UInt32
 )
 ENGINE = Kafka SETTINGS ${KAFKA_SETTINGS},
     kafka_topic_list = '${T_RAW}',
@@ -61,7 +64,8 @@ ENGINE = Kafka SETTINGS ${KAFKA_SETTINGS},
 CREATE MATERIALIZED VIEW IF NOT EXISTS ${DB}.mv_raw TO ${DB}.raw AS
 SELECT run_id, junction_id, sim_time,
        fromUnixTimestamp64Milli(produced_at) AS produced_at,
-       queue_length, waiting_time, mean_speed, occupancy, vehicle_count, current_plan
+       queue_length, waiting_time, mean_speed, occupancy, vehicle_count, current_plan,
+       main_queue, side_queue
 FROM ${DB}.kafka_raw;
 
 -- ===================== traffic.metrics =====================
@@ -75,6 +79,8 @@ CREATE TABLE IF NOT EXISTS ${DB}.metrics
     avg_waiting      Float64,
     avg_speed        Float64,
     avg_occupancy    Float64,
+    avg_main_queue   Float64,
+    avg_side_queue   Float64,
     level            LowCardinality(String),
     last_produced_at DateTime64(3)
 )
@@ -85,6 +91,7 @@ CREATE TABLE IF NOT EXISTS ${DB}.kafka_metrics
 (
     run_id String, junction_id String, window_start Float64, window_end Float64,
     avg_queue Float64, avg_waiting Float64, avg_speed Float64, avg_occupancy Float64,
+    avg_main_queue Float64, avg_side_queue Float64,
     level String, last_produced_at Int64
 )
 ENGINE = Kafka SETTINGS ${KAFKA_SETTINGS},
@@ -93,7 +100,8 @@ ENGINE = Kafka SETTINGS ${KAFKA_SETTINGS},
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS ${DB}.mv_metrics TO ${DB}.metrics AS
 SELECT run_id, junction_id, window_start, window_end,
-       avg_queue, avg_waiting, avg_speed, avg_occupancy, level,
+       avg_queue, avg_waiting, avg_speed, avg_occupancy,
+       avg_main_queue, avg_side_queue, level,
        fromUnixTimestamp64Milli(last_produced_at) AS last_produced_at
 FROM ${DB}.kafka_metrics;
 
