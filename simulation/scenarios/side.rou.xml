@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Yan yoldan katılım senaryosu: base.rou.xml ile birlikte yüklenir -->
+<routes>
+    <!-- 600-1200 sn arası güneyden (Anadolu Bulvarı / D885) yan yoldan katılım -->
+    <flow id="side_guney_dogu" type="car" begin="600" end="1200" from="637935074#0" to="132930829#4" period="exp(0.2500)" departLane="best" departSpeed="max"/>  <!-- 900 arac/saat -->
+    <flow id="side_guney_bati" type="car" begin="600" end="1200" from="637935074#0" to="157111228#4" period="exp(0.0833)" departLane="best" departSpeed="max"/>  <!-- 300 arac/saat -->
+    <flow id="side_d885_dogu" type="car" begin="600" end="1200" from="1363981307#0" to="132930829#4" period="exp(0.0833)" departLane="best" departSpeed="max"/>  <!-- 300 arac/saat -->
+</routes>
