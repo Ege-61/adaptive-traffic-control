@@ -1,0 +1,12 @@
+{
+  "run_id": "normal_adaptive_s3",
+  "scenario": "normal",
+  "control": "adaptive",
+  "seed": 3,
+  "vehicles": 1160,
+  "arrived": 1081,
+  "avg_travel_time": 135.73,
+  "avg_waiting_time": 18.41,
+  "avg_time_loss": 35.68,
+  "plan_changes": 0
+}

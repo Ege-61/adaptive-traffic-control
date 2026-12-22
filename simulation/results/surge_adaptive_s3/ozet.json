@@ -1,0 +1,12 @@
+{
+  "run_id": "surge_adaptive_s3",
+  "scenario": "surge",
+  "control": "adaptive",
+  "seed": 3,
+  "vehicles": 1329,
+  "arrived": 1076,
+  "avg_travel_time": 219.59,
+  "avg_waiting_time": 64.63,
+  "avg_time_loss": 120.42,
+  "plan_changes": 2
+}

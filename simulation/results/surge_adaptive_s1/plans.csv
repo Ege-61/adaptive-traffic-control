@@ -1,0 +1,2 @@
+sim_time,junction_id,plan_id,latency_ms,reason
+1112.0,J2,P_MAIN_HEAVY,4415,"HIGH 2 ardisik pencere (ana=27.7, yan=1.0)"

@@ -1,0 +1,12 @@
+{
+  "run_id": "side_fixed_s3",
+  "scenario": "side",
+  "control": "fixed",
+  "seed": 3,
+  "vehicles": 1406,
+  "arrived": 1330,
+  "avg_travel_time": 150.93,
+  "avg_waiting_time": 22.89,
+  "avg_time_loss": 49.1,
+  "plan_changes": 0
+}

@@ -1,0 +1,12 @@
+{
+  "run_id": "side_adaptive_s2",
+  "scenario": "side",
+  "control": "adaptive",
+  "seed": 2,
+  "vehicles": 1373,
+  "arrived": 1271,
+  "avg_travel_time": 148.21,
+  "avg_waiting_time": 22.13,
+  "avg_time_loss": 46.97,
+  "plan_changes": 3
+}

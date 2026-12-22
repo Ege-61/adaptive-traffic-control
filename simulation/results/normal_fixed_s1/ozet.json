@@ -1,0 +1,12 @@
+{
+  "run_id": "normal_fixed_s1",
+  "scenario": "normal",
+  "control": "fixed",
+  "seed": 1,
+  "vehicles": 1093,
+  "arrived": 1008,
+  "avg_travel_time": 136.84,
+  "avg_waiting_time": 19.43,
+  "avg_time_loss": 36.66,
+  "plan_changes": 0
+}

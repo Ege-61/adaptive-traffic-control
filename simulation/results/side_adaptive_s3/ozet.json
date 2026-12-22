@@ -1,0 +1,12 @@
+{
+  "run_id": "side_adaptive_s3",
+  "scenario": "side",
+  "control": "adaptive",
+  "seed": 3,
+  "vehicles": 1406,
+  "arrived": 1330,
+  "avg_travel_time": 148.52,
+  "avg_waiting_time": 19.95,
+  "avg_time_loss": 46.51,
+  "plan_changes": 3
+}

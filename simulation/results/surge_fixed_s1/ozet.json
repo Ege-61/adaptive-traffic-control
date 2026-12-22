@@ -1,0 +1,12 @@
+{
+  "run_id": "surge_fixed_s1",
+  "scenario": "surge",
+  "control": "fixed",
+  "seed": 1,
+  "vehicles": 1254,
+  "arrived": 1053,
+  "avg_travel_time": 227.9,
+  "avg_waiting_time": 73.98,
+  "avg_time_loss": 127.6,
+  "plan_changes": 0
+}
