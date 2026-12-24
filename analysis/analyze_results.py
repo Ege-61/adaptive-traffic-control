@@ -162,7 +162,8 @@ def stream_health(raw):
         gaps = steps.diff().dt.total_seconds().dropna()
         seconds = (g.produced_at.max() - g.produced_at.min()).total_seconds()
         unique = len(g.drop_duplicates(["junction_id", "sim_time"]))
-        rows.append({"run_id": run_id, "records": len(g), "expected": expected,
+        rows.append({"run_id": run_id, "start": g.produced_at.min(),
+                     "records": len(g), "expected": expected,
                      "missing": expected - unique, "duplicate": len(g) - unique,
                      "seconds": seconds, "records_per_s": len(g) / seconds,
                      "max_gap_ms": gaps.max() * 1000,
@@ -186,7 +187,10 @@ def spark_rate(path, raw):
     for run_id, g in raw.groupby("run_id"):
         w = m[m.run_id == run_id]
         seconds = (g.produced_at.max() - g.produced_at.min()).total_seconds()
+        # kosunun sonunda, son pencereden sonra kalan kayitlar
+        tail = (g.sim_time > g.junction_id.map(w.groupby("junction_id").window_end.max())).sum()
         rows.append({"run_id": run_id, "windows": len(w), "spark_records": w.records.sum(),
+                     "missing_records": len(g) - w.records.sum(), "missing_at_end": tail,
                      "coverage_pct": w.records.sum() / len(g) * 100,
                      "spark_records_per_s": w.records.sum() / seconds})
     return pd.DataFrame(rows)
@@ -281,7 +285,16 @@ def write_tables(out, runs, comparison, stream, spark, plans):
                      ["Gönderilen kayıtlara oranı",
                       "%" + tr(spark.spark_records.sum() / stream.records.sum() * 100, 1)],
                      ["Ortalama işlenen kayıt hızı",
-                      tr(spark.spark_records_per_s.mean(), 1) + " kayıt/sn"]])]
+                      tr(spark.spark_records_per_s.mean(), 1) + " kayıt/sn"]]),
+                 "", "Hız, SUMO'nun kayıt gönderme hızıyla sınırlıdır; Spark'ın en yüksek "
+                 "kapasitesi değildir."]
+        last_run = stream.sort_values("start").run_id.iloc[-1]
+        for r in spark[spark.missing_records > 0].itertuples():
+            note = f"`{r.run_id}` koşusunda {r.missing_records:.0f} kayıt pencerelere girmemiştir."
+            if r.run_id == last_run and r.missing_records == r.missing_at_end:
+                note += (" Bunlar son koşunun son penceresidir: Spark bir pencereyi ancak ondan "
+                         "sonra yeni veri gelince kapatır, bu koşudan sonra veri gelmemiştir.")
+            text += ["", note]
 
     rows = [[r.run_id, tr(r.sim_time, 0), r.junction_id, r.plan_id, tr(r.latency_ms / 1000, 2)]
             for r in plans.itertuples()]
@@ -289,7 +302,8 @@ def write_tables(out, runs, comparison, stream, spark, plans):
              md_table(["Koşu", "Simülasyon sn", "Kavşak", "Yeni plan", "Gecikme (sn)"], rows), ""]
     (out / "sonuc-tablolari.md").write_text("\n".join(text), encoding="utf-8")
 
-    save = {"kosu-metrikleri.csv": runs, "karsilastirma.csv": comparison, "veri-akisi.csv": stream}
+    save = {"kosu-metrikleri.csv": runs, "karsilastirma.csv": comparison, 
+            "veri-akisi.csv": stream.drop(columns="start")}
     if spark is not None:
         save["spark-hizi.csv"] = spark
     for name, df in save.items():
